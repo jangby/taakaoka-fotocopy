@@ -1,8 +1,8 @@
 # Takaoka Fotocopy
 
-A responsive Indonesian print-shop portal and staff workspace built with React, Vite, Supabase, and Google Drive. Includes online print orders, live queue UI, cashier checkout, inventory/analytics views, and admin/operator sign-in.
+Portal pemesanan cetak dan ruang kerja tim untuk toko fotocopy yang responsif, dibangun dengan React, Vite, Supabase, dan Google Drive. Situs ini mencakup pesanan cetak online, antrean langsung, kasir, persediaan, analitik, serta login untuk admin dan operator.
 
-## Run locally
+## Menjalankan secara lokal
 
 ```bash
 npm install
@@ -10,15 +10,20 @@ cp .env.example .env
 npm run dev
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` to enable persistence and authentication. The UI can be previewed without Supabase; the order list then lives in browser memory only.
+Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di berkas `.env` untuk mengaktifkan penyimpanan dan autentikasi. Tampilan dapat dibuka tanpa Supabase, tetapi daftar pesanan hanya tersimpan sementara di memori browser.
 
-## Supabase setup
+## Menyiapkan Supabase
 
-1. Create a Supabase project and run `supabase/schema.sql` in its SQL Editor.
-2. Add the project URL and anon key to `.env` (never put a service-role key in the browser).
-3. Create staff accounts using Supabase Auth. Promote the owner account by running the commented `UPDATE` at the bottom of the schema. New accounts default to the `operator` role; the owner/admin can update `profiles.role` to `admin`.
-4. Deploy the Drive function: `supabase functions deploy upload-to-drive`.
-5. Set function secrets (never commit these):
+1. Buat proyek Supabase, lalu jalankan `supabase/schema.sql` di SQL Editor.
+2. Tambahkan URL proyek dan kunci anon ke `.env`. Jangan pernah memasukkan kunci dengan peran service-role ke aplikasi browser.
+3. Buat akun tim melalui Supabase Auth. Akun baru otomatis memiliki peran `operator`. Naikkan akun pemilik menjadi `admin` dengan menjalankan perintah `UPDATE` yang tersedia di bagian bawah berkas skema.
+4. Terbitkan fungsi Google Drive:
+
+```bash
+supabase functions deploy upload-to-drive
+```
+
+5. Tetapkan rahasia fungsi Supabase. Jangan pernah memasukkan nilai rahasia ini ke kode atau Git:
 
 ```sh
 supabase secrets set GOOGLE_SERVICE_ACCOUNT_EMAIL="..." \
@@ -26,12 +31,16 @@ supabase secrets set GOOGLE_SERVICE_ACCOUNT_EMAIL="..." \
   GOOGLE_DRIVE_FOLDER_ID="..."
 ```
 
-The Edge Function also receives `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from the Supabase project. Share the destination Drive folder with the service-account email as an editor. The function limits uploads to 25 MB and PDF, DOC/DOCX, JPG, or PNG. Public self-order uploads are permitted, while authenticated staff sessions are validated; Drive credentials remain server-side.
+Fungsi Edge juga menggunakan `SUPABASE_URL`, `SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` dari proyek Supabase. Bagikan folder Google Drive tujuan kepada alamat email akun layanan dengan izin editor. Fungsi membatasi unggahan sebesar 25 MB untuk PDF, DOC/DOCX, JPG, dan PNG.
 
-## Roles and access
+Unggah pelanggan tersedia untuk umum, sedangkan akun tim yang terautentikasi akan divalidasi di fungsi unggahan. Kredensial Google Drive tetap tersimpan di sisi server.
 
-- **Admin**: POS, online orders, analytics, inventory, and user/profile administration through Supabase RLS.
-- **Operator**: POS and queue operations; owner analytics is restricted.
-- **Customer**: submits an order and receives a queue token; customer-facing order lookup UI uses the live queue feed when available.
+## Peran dan hak akses
 
-For production, configure Supabase Auth email confirmation and rate limits, use a restricted Drive folder, and review public order-submission abuse controls and pricing rules. The browser's price estimate is for customer convenience; production payments and final price validation should be performed by a trusted server-side function.
+- **Admin**: POS, pesanan online, analitik, persediaan, serta pengelolaan profil pengguna melalui Supabase RLS.
+- **Operator**: POS dan pengelolaan antrean. Analitik pemilik dibatasi.
+- **Pelanggan**: Mengirim pesanan dan menerima nomor antrean.
+
+## Untuk produksi
+
+Aktifkan konfirmasi email dan pembatasan percobaan masuk pada Supabase Auth. Gunakan folder Google Drive khusus yang dibatasi aksesnya. Tambahkan perlindungan terhadap pengiriman pesanan berulang dan validasi harga akhir di sisi server. Estimasi harga pada browser hanya digunakan sebagai bantuan bagi pelanggan.

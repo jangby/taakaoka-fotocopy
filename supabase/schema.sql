@@ -1,4 +1,4 @@
--- Create a Supabase project, then run this file in SQL Editor.
+-- Buat proyek Supabase, lalu jalankan berkas ini di SQL Editor.
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (
@@ -17,6 +17,7 @@ begin
   return new;
 end;
 $$;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
@@ -55,31 +56,21 @@ create or replace function public.is_staff()
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = (select auth.uid()))
 $$;
+
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles where id = (select auth.uid()) and role = 'admin')
 $$;
 
-drop policy if exists "Users read own profile" on public.profiles;
-create policy "Users read own profile" on public.profiles for select to authenticated using (id = (select auth.uid()) or public.is_admin());
-drop policy if exists "Admins manage profiles" on public.profiles;
-create policy "Admins manage profiles" on public.profiles for all to authenticated using (public.is_admin()) with check (public.is_admin());
-
-drop policy if exists "Public creates orders" on public.orders;
-create policy "Public creates orders" on public.orders for insert to anon, authenticated with check (page_count > 0 and page_count <= 10000 and total >= 0);
-drop policy if exists "Staff view orders" on public.orders;
-create policy "Staff view orders" on public.orders for select to authenticated using (public.is_staff());
-drop policy if exists "Staff update orders" on public.orders;
-create policy "Staff update orders" on public.orders for update to authenticated using (public.is_staff()) with check (public.is_staff());
-drop policy if exists "Admins delete orders" on public.orders;
-create policy "Admins delete orders" on public.orders for delete to authenticated using (public.is_admin());
-
-drop policy if exists "Staff manage inventory" on public.inventory;
-create policy "Staff manage inventory" on public.inventory for all to authenticated using (public.is_staff()) with check (public.is_staff());
+-- Kebijakan profil
+-- drop policy if exists "Users read own profile" on public.profiles;
+-- create policy "Users read own profile" on public.profiles for select to authenticated using (id = (select auth.uid()) or public.is_admin());
+-- drop policy if exists "Admins manage profiles" on public.profiles;
+-- create policy "Admins manage profiles" on public.profiles for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 insert into public.inventory (name, quantity, unit, low_stock_threshold) values
  ('Kertas HVS A4',18,'rim',5),('Kertas HVS F4',3,'rim',5),('Toner printer',2,'cartridge',3),('Spiral comb',64,'pcs',15)
 on conflict (name) do nothing;
 
--- Promote a trusted account after creating it via Supabase Auth:
--- update public.profiles set role = 'admin', full_name = 'Owner Takaoka' where id = (select id from auth.users where email = 'owner@example.com');
+-- Promosikan akun tepercaya setelah akun dibuat melalui Supabase Auth:
+-- update public.profiles set role = 'admin', full_name = 'Pemilik Takaoka' where id = (select id from auth.users where email = 'owner@example.com');
